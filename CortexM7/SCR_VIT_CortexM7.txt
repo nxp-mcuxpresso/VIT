@@ -5,14 +5,14 @@ Description: Cortex-M7 Voice Intelligent Technology library : VIT Wakeword and V
 Version: 4.11.0
 
 #### VIT package #######
-Outgoing License : LA_OPT_NXP_Software_License v57 July 2024 - Additional distribution license granted - Section 2.3 applies
+Outgoing License : LA_OPT_NXP_Software_License v60 February 2025 - Additional distribution license granted - Section 2.3 applies
 License file : LICENSE.txt
 Author: NXP - VATEC
 Format: VIT package
 
 
 #### Package content #######
-Outgoing License : LA_OPT_NXP_Software_License v57 July 2024 - Additional distribution license granted - Section 2.3 applies
+Outgoing License : LA_OPT_NXP_Software_License v60 February 2025 - Additional distribution license granted - Section 2.3 applies
 License file : LICENSE.txt
 Author: NXP - VATEC
 Format: Precompiled libraries
