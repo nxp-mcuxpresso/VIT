@@ -1,18 +1,18 @@
 NXP Software Content Register
 
-Release Name : VIT_v4.9.0
+Release Name : VIT_v4.11.0
 Description: FusionF1 Voice Intelligent Technology library : VIT Wakeword and Voice Command
-Version: 4.9.0
+Version: 4.11.0
 
 #### VIT package #######
-Outgoing License : LA_OPT_NXP_Software_License v60 February 2025 - Additional distribution license granted - Section 2.3 applies
+Outgoing License : ﻿LA_OPT_NXP_Software_License v63 May 2025 - Additional distribution license granted - Section 2.3 applies
 License file : LICENSE.txt
 Author: NXP - VATEC
 Format: VIT package
 
 
 #### Package content #######
-Outgoing License : LA_OPT_NXP_Software_License v60 February 2025 - Additional distribution license granted - Section 2.3 applies
+Outgoing License : ﻿LA_OPT_NXP_Software_License v63 May 2025 - Additional distribution license granted - Section 2.3 applies
 License file : LICENSE.txt
 Author: NXP - VATEC
 Format: Precompiled libraries
@@ -32,7 +32,7 @@ Origin: Cadence Design Systems, Inc. & NXP
 
 Name: naturedsp
 Version: 4.0.0
-Outgoing License : LA_OPT_NXP_Software_License v60 February 2025 - Appendix A: Cadence Design Systems applies
+Outgoing License : ﻿LA_OPT_NXP_Software_License v63 May 2025 - Appendix A: Cadence Design Systems applies
 License File: LICENSE.txt
 Format: object code
 Description: Digital Signal Processing for Xtensa Fusion Audio Engines
