@@ -69,35 +69,35 @@
 
 // Configurations below are provided as examples of possible VIT configurations
 // see VIT.h for further information on VIT configurations
-#ifdef PLATFORM_RT1040
+#if defined(PLATFORM_RT1040)
     #include "PL_platformTypes_CortexM.h"
     #define MODEL_LOCATION              VIT_MODEL_IN_SLOW_MEM
     #define DEVICE_ID                   VIT_IMXRT1040
-#elif PLATFORM_RT1060
+#elif defined(PLATFORM_RT1060)
     #include "PL_platformTypes_CortexM.h"
     #define MODEL_LOCATION              VIT_MODEL_IN_SLOW_MEM
     #define DEVICE_ID                   VIT_IMXRT1060
-#elif defined PLATFORM_RT1170
+#elif defined(PLATFORM_RT1170)
     #include "PL_platformTypes_CortexM.h"
     #define MODEL_LOCATION              VIT_MODEL_IN_SLOW_MEM
     #define DEVICE_ID                   VIT_IMXRT1170
-#elif defined  PLATFORM_RT500
+#elif defined(PLATFORM_RT500)
     #include "PL_platformTypes_HIFI_FUSIONF1.h"
     #define MODEL_LOCATION              VIT_MODEL_IN_FAST_MEM
     #define DEVICE_ID                   VIT_IMXRT500
-#elif defined  PLATFORM_RT600
+#elif defined(PLATFORM_RT600)
     #include "PL_platformTypes_HIFI_FUSIONF1.h"
     #define MODEL_LOCATION              VIT_MODEL_IN_FAST_MEM
     #define DEVICE_ID                   VIT_IMXRT600
-#elif defined  PLATFORM_RT700
+#elif defined(PLATFORM_RT700)
     #include "PL_platformTypes_HIFI_FUSIONF1.h"
     #define MODEL_LOCATION              VIT_MODEL_IN_FAST_MEM
     #define DEVICE_ID                   VIT_IMXRT700
-#elif defined  PLATFORM_WINDOWS
+#elif defined(PLATFORM_WINDOWS)
     #include "PL_platformTypes_windows.h"
     #define MODEL_LOCATION              VIT_MODEL_IN_SLOW_MEM
     #define DEVICE_ID                   VIT_IMXRT500   //Dummy
-#elif defined  PLATFORM_LINUX
+#elif defined(PLATFORM_LINUX)
     #include "PL_platformTypes_linux.h"
     #define MODEL_LOCATION              VIT_MODEL_IN_SLOW_MEM
     #define DEVICE_ID                   VIT_IMXRT500   //Dummy
@@ -107,8 +107,14 @@
 
 // Configure the detection period in second for each command
 // VIT will return UNKNOWN if no command is recognized during this time span.
+#ifdef SPEECH_TO_INTENT
+#define VIT_COMMAND_TIME_SPAN           5.0 // in second
+#else
 #define VIT_COMMAND_TIME_SPAN           3.0 // in second
+#endif
 
+#define BOARD_NOISE_FLOOR               -81 // minimum value is -90dB
+#define VIT_NOISE_FLOOR_THRESHOLD         6 // dB difference from noise floor to validate a wake word trig
 
 // Configure number of samples per frame read from the serial interface (MIC, File,...)
 // This will correspond to the number of samples at VoiceSeeker Output and VIT Input
@@ -140,12 +146,6 @@
 /*  Definitions                                                                         */
 /*                                                                                      */
 /****************************************************************************************/
-/*
-*   Useful Definitions : not to be changed
-*/
-// MEMORY
-#define MEMORY_ALIGNMENT             8     // in bytes
-
 
 /****************************************************************************************/
 /*                                                                                      */
@@ -155,18 +155,19 @@
 
 // To manage the input data from the file
 PL_INT16  InputRawData[SAMPLES_PER_FRAME * NUMBER_OF_CHANNELS];            // data from file
+PL_INT16  InputDeinterleavedData[SAMPLES_PER_FRAME * NUMBER_OF_CHANNELS];   // data from file=microphone deinterleaved
 PL_INT32  TempData[SAMPLES_PER_FRAME * NUMBER_OF_CHANNELS];                // data in Float32 or int32_t
 
 
 // VIT Buffers declaration in case of static allocation
 #ifndef MEMORY_MALLOC
 // To be allocated in the fastest memory of the platform (when possible)
-PL_MEM_ALIGN(PL_UINT8 VIT_FastData[MEMREGION_FAST_DATA_SIZE], MEMORY_ALIGNMENT);
+PL_MEM_ALIGN(PL_UINT8 VIT_FastData[MEMREGION_FAST_DATA_SIZE], PL_MEMORY_ALIGNMENT);
 
 // To be allocated in the standard/slow memory of the platform
-PL_MEM_ALIGN(PL_UINT8 VIT_SlowData[MEMREGION_SLOW_DATA_SIZE], MEMORY_ALIGNMENT);
-PL_MEM_ALIGN(PL_UINT8 VIT_CoefData[MEMREGION_COEF_DATA_SIZE], MEMORY_ALIGNMENT);
-PL_MEM_ALIGN(PL_UINT8 VIT_TempData[MEMREGION_TEMP_DATA_SIZE], MEMORY_ALIGNMENT);
+PL_MEM_ALIGN(PL_UINT8 VIT_SlowData[MEMREGION_SLOW_DATA_SIZE], PL_MEMORY_ALIGNMENT);
+PL_MEM_ALIGN(PL_UINT8 VIT_CoefData[MEMREGION_COEF_DATA_SIZE], PL_MEMORY_ALIGNMENT);
+PL_MEM_ALIGN(PL_UINT8 VIT_TempData[MEMREGION_TEMP_DATA_SIZE], PL_MEMORY_ALIGNMENT);
 #endif
 
 /****************************************************************************************/
@@ -200,7 +201,8 @@ PL_INT32 main(void)
 #endif
     VIT_WakeWord_st           WakeWord;                                 // Wakeword info
     VIT_DetectionStatus_en    VIT_DetectionResults = VIT_NO_DETECTION;  // VIT detection result
-    PL_INT16                  *VIT_InputData;    
+    PL_INT16                  *VIT_InputData;
+    PL_INT16                  *VIT_MicRefData;
 
     // General
     PL_UINT32                 i, frameCnt;
@@ -272,6 +274,7 @@ PL_INT32 main(void)
         printf("  Language supported : %s \n", Model_Info.pLanguage);
     }
 
+    printf("  Zero Wake Word Delay supported : %d \n", Model_Info.ZeroWakeWordDelay);
     printf("  Number of WakeWords supported : %d \n", Model_Info.NbOfWakeWords);
 #if defined(SPEECH_TO_INTENT)
     printf("  Number of couple intent - slot tag supported : %d \n", Model_Info.NbOfIntentSlotTag);
@@ -377,13 +380,12 @@ PL_INT32 main(void)
     for (i = 0; i < PL_NR_MEMORY_REGIONS; i++)
     {
         /* Log the memory size */
-        printf("Memory region %d, size %d in Bytes\n", (int)i, (int)VITMemoryTable.Region[i].Size);
         if (VITMemoryTable.Region[i].Size != 0)
         {
             // reserve memory space 
             // NB : VITMemoryTable.Region[PL_MEMREGION_PERSISTENT_FAST_DATA] should be allocated 
             //      in the fatest memory of the platform (when possible) - this is not the case in this example.
-            pMemory[i] = malloc(VITMemoryTable.Region[i].Size + MEMORY_ALIGNMENT);
+            pMemory[i] = malloc(VITMemoryTable.Region[i].Size + PL_MEMORY_ALIGNMENT);
             VITMemoryTable.Region[i].pBaseAddress = (void *)pMemory[i];
 
             printf(" Memory region address %p\n", VITMemoryTable.Region[i].pBaseAddress);
@@ -470,9 +472,14 @@ PL_INT32 main(void)
     /* 
     *   Set and Apply VIT control parameters
     */
-    VITControlParams.OperatingMode      = VIT_OPERATING_MODE;
-    VITControlParams.Feature_LowRes     = PL_FALSE;
-    VITControlParams.Command_Time_Span  = VIT_COMMAND_TIME_SPAN;
+    VITControlParams.OperatingMode           = VIT_OPERATING_MODE;
+    VITControlParams.Feature_LowRes          = PL_FALSE;
+    VITControlParams.Command_Time_Span       = VIT_COMMAND_TIME_SPAN;
+    VITControlParams.Input_Noise_Floor       = BOARD_NOISE_FLOOR; // minimum value is -90dB
+    VITControlParams.Noise_Floor_Threshold   = VIT_NOISE_FLOOR_THRESHOLD; // dB difference from noise floor to validate a wake word trig
+    VITControlParams.WakeWordDelayRecovering = PL_FALSE; // this control parameter is linked to the VIT library capability Zero Wake Word Delay
+                                                         // if the model include in the library cover this use case you can
+                                                         // enable Wake Word Delay recovering (real time recovering for certain Wake Word trig)
 
 
     if (!InitPhase_Error)
@@ -486,18 +493,18 @@ PL_INT32 main(void)
     }
 
     {
-            //Public call to VIT_GetStatusParameters
-            VIT_StatusParams_st*       pVIT_StatusParam_Buffer = (VIT_StatusParams_st*)&VIT_StatusParams_Buffer;
+        //Public call to VIT_GetStatusParameters
+        VIT_StatusParams_st*       pVIT_StatusParam_Buffer = (VIT_StatusParams_st*)&VIT_StatusParams_Buffer;
 
-            VIT_GetStatusParameters(VITHandle, pVIT_StatusParam_Buffer, sizeof(VIT_StatusParams_Buffer));
-            printf("\nVIT Status Params\n");
-            printf(" VIT LIB Release   = 0x%04x\n", pVIT_StatusParam_Buffer->VIT_LIB_Release);
-            printf(" VIT Model Release = 0x%04x\n", pVIT_StatusParam_Buffer->VIT_MODEL_Release);
-            printf(" VIT Features supported by the lib = 0x%04x\n", pVIT_StatusParam_Buffer->VIT_Features_Supported);
-            printf(" VIT Features Selected             = 0x%04x\n", pVIT_StatusParam_Buffer->VIT_Features_Selected);
-            printf(" Number of channels supported by VIT lib = %d\n", pVIT_StatusParam_Buffer->NumberOfChannels_Supported);
-            printf(" Device Selected : device id = %d\n", pVIT_StatusParam_Buffer->Device_Selected);
-        }
+        VIT_GetStatusParameters(VITHandle, pVIT_StatusParam_Buffer, sizeof(VIT_StatusParams_Buffer));
+        printf("\nVIT Status Params\n");
+        printf(" VIT LIB Release   = 0x%04x\n", pVIT_StatusParam_Buffer->VIT_LIB_Release);
+        printf(" VIT Model Release = 0x%04x\n", pVIT_StatusParam_Buffer->VIT_MODEL_Release);
+        printf(" VIT Features supported by the lib = 0x%04x\n", pVIT_StatusParam_Buffer->VIT_Features_Supported);
+        printf(" VIT Features Selected             = 0x%04x\n", pVIT_StatusParam_Buffer->VIT_Features_Selected);
+        printf(" Number of channels supported by VIT lib = %d\n", pVIT_StatusParam_Buffer->NumberOfChannels_Supported);
+        printf(" Device Selected : device id = %d\n", pVIT_StatusParam_Buffer->Device_Selected);
+    }
 
 #ifdef AFE_VOICESEEKER
     AFE_VoiceSeeker_st AFE_VoiceSeekerConfig;
@@ -523,7 +530,6 @@ PL_INT32 main(void)
     while (MainLoop_Flag == 1)
     {
         printf("\r%d", frameCnt);     // Animation during processing
-        
         FrameSize = SAMPLES_PER_FRAME * NUMBER_OF_CHANNELS;
         InputRawData_Read_Number = (short) fread(   &InputRawData,              // read data 1 full frame
                                                     sizeof(short),
@@ -537,7 +543,6 @@ PL_INT32 main(void)
             }
             MainLoop_Flag = 0;                                                  // Last frame to be read, stop read loop
         }
-
 
         /*
         *   AFE VoiceSeeker Process
@@ -556,11 +561,13 @@ PL_INT32 main(void)
 
             PL_FLOAT *InputTempDataFloat = (float*)TempData;
             PL_INT16 *InputTempDataINT16 = (PL_INT16*)TempData;
+            VIT_MicRefData = &InputDeinterleavedData[0];
 
             // Convert  INT16 Q15 data to Float data
             #define INV_32768   3.0517578125e-05f
             for (PL_UINT16 i = FrameSize; i > 0; i--)
             {
+                VIT_MicRefData[i] = InputTempDataINT16[i]; // assign before next line (value change * INV_32768) 
                 InputTempDataFloat[i-1] = ((float)InputTempDataINT16[i-1]) * INV_32768;
             }
 
@@ -595,6 +602,7 @@ PL_INT32 main(void)
         else 
         {
             VIT_InputData = InputRawData;             //Configure address of VIT_InputBuffer
+            VIT_MicRefData = InputRawData;
         }
 
       
@@ -603,7 +611,8 @@ PL_INT32 main(void)
         */
 
         Status = VIT_Process ( VITHandle,
-                               (void*)VIT_InputData,                               // temporal audio input data
+                               (const void*)VIT_MicRefData,                          // temporal audio microphone input data (no front end processing)
+                               (const void*)VIT_InputData,                           // temporal audio input data
                                &VIT_DetectionResults
                               );
 
@@ -612,8 +621,7 @@ PL_INT32 main(void)
             printf("VIT_Process error : %d\n", Status);
             break;                                                                 // will stop processing VIT and go directly to MEM free
         }
-
-
+        
         if (VIT_DetectionResults == VIT_WW_DETECTED)
         {
             // Retrieve id of the WakeWord detected

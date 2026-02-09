@@ -1,6 +1,6 @@
 
 ----------------------------------------------------------------------
-REL 04.11.00 - LA_OPT_NXP_Software_License
+REL 04.13.00 - LA_OPT_NXP_Software_License
 ----------------------------------------------------------------------
 VIT integrating LP_VAD, WakeWordEngine Text2Model and Voice Command Text2Model features.
 Core supported : Cortex-M7
@@ -21,12 +21,14 @@ VIT_Model_it.h : Italian
 VIT_Model_fr.h : French
 VIT_Model_pt.h : Portuguese
 
-Dependency : CMSIS_DSP lib
+Dependency : 
+    - CMSIS library
 
 New features :
+    - Provided Wake Word enery in deciBel
+    - Added NoiseFloor and NoiseFloorThreshold parameters for gating false positive wake word trig
 
 Main changes :
-    - VIT_v4.11.0 lib not backward compatible with previous model versions
+    - VIT_v4.13.0 lib not backward compatible with previous model versions
 
-        
 Notes : VIT lib is supporting 1 MIC only

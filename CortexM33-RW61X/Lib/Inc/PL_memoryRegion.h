@@ -33,6 +33,9 @@ extern "C" {
 #define PL_NR_MEMORY_REGIONS                   4   ///< Number of memory regions
 #define PL_MEMREGION_ROM                       5   ///< memory ROM. As it is an independant memory it is not in part of PL_NR_MEMORY_REGIONS
 
+/* Memory alignment definition */
+#define PL_MEMORY_ALIGNMENT                       8   // in byte
+
 /****************************************************************************************/
 /*                                                                                      */
 /*  Basic types                                                                         */
