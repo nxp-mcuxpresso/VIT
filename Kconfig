@@ -7,7 +7,7 @@ menuconfig MCUX_PRJSEG_middleware.audio_voice.components.vit
 config MCUX_COMPONENT_middleware.audio_voice.components.vit.hifi4_models
     bool "Component middleware.audio_voice.components.vit.hifi4_models"
     default n
-    depends on (MCUX_HW_BOARD_evkmimxrt685 || MCUX_HW_BOARD_mimxrt685audevk || MCUX_HW_BOARD_mimxrt700evk)
+    depends on (MCUX_HW_BOARD_evkmimxrt685 || MCUX_HW_BOARD_mimxrt685audevk || MCUX_HW_BOARD_mimxrt700evk || MCUX_HW_BOARD_frdmimxrt700)
 
 config MCUX_COMPONENT_middleware.audio_voice.components.vit.fusionf1_models
     bool "Component middleware.audio_voice.components.vit.fusionf1_models"
@@ -19,7 +19,7 @@ if MCUX_PRJSEG_middleware.audio_voice.components.vit
         bool "VIT for hifi4"
         default y
         select MCUX_COMPONENT_middleware.audio_voice.components.vit.hifi4_models
-        depends on (MCUX_HW_BOARD_evkmimxrt685 || MCUX_HW_BOARD_mimxrt685audevk || MCUX_HW_BOARD_mimxrt700evk) && MCUX_HW_CORE_ID_HIFI4
+        depends on (MCUX_HW_BOARD_evkmimxrt685 || MCUX_HW_BOARD_mimxrt685audevk || MCUX_HW_BOARD_mimxrt700evk || MCUX_HW_BOARD_frdmimxrt700) && MCUX_HW_CORE_ID_HIFI4
 
     config MCUX_COMPONENT_middleware.audio_voice.components.vit.fusionf1
         bool "VIT for fusionf1"
